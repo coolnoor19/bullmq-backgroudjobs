@@ -194,6 +194,24 @@ export function getJobStats() {
     ? totalProcessingTime / finishedJobs.length
     : 0;
 
+    // Calculate throughput over the last 60 seconds
+const now = Date.now();
+
+const windowMs = 60 * 1000;
+
+const completedLastMinute = jobs.filter(job => {
+  if (!job.completedAt) return false;
+
+  return (
+    job.completedAt.getTime() >= now - windowMs
+  );
+}).length;
+
+const throughputPerMinute = completedLastMinute;
+
+const throughputPerSecond =
+  Number((completedLastMinute / 60).toFixed(2));
+
   return {
     total: jobs.length,
     waiting,
@@ -203,7 +221,12 @@ export function getJobStats() {
 
     performance: {
       averageWaitingTime: Math.round(averageWaitingTime),
-      averageProcessingTime: Math.round(averageProcessingTime)
+      averageProcessingTime: Math.round(averageProcessingTime),
+      throughput: {
+          completedLastMinute,
+          jobsPerMinute: throughputPerMinute,
+          jobsPerSecond: throughputPerSecond
+}
     }
   };
 }
