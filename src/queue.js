@@ -53,6 +53,21 @@ export function addJob(data) {
   return job;
 }
 
+// export function getNextJob() {
+//   const job = jobs.find(
+//     job => job.status === "waiting"
+//   );
+
+//   if (!job) return null;
+
+//    // Claim the job immediately
+//   job.status = "active";
+//   job.startedAt = new Date();
+//   job.updatedAt = new Date();
+
+//   return job;
+// }
+
 export function getNextJob() {
   const job = jobs.find(
     job => job.status === "waiting"
@@ -60,13 +75,18 @@ export function getNextJob() {
 
   if (!job) return null;
 
-   // Claim the job immediately
+  const now = new Date();
+
   job.status = "active";
-  job.startedAt = new Date();
-  job.updatedAt = new Date();
+  job.startedAt = now;
+  job.updatedAt = now;
+
+  job.waitingTime =
+    now.getTime() - job.createdAt.getTime();
 
   return job;
 }
+
 
 export function completeJob(jobId, result) {
   const job = jobs.find(job => job.id === jobId);
@@ -115,12 +135,76 @@ export function getAllJobs(status) {
     return jobs.filter(job => job.status === status);
 }
 
+// export function getJobStats() {
+//   return {
+//     total: jobs.length,
+//     waiting: jobs.filter(j => j.status === "waiting").length,
+//     active: jobs.filter(j => j.status === "active").length,
+//     completed: jobs.filter(j => j.status === "completed").length,
+//     failed: jobs.filter(j => j.status === "failed").length
+//   };
+// }
+
+
 export function getJobStats() {
+  // 1. Count jobs by status
+  const waiting = jobs.filter(
+    job => job.status === "waiting"
+  ).length;
+
+  const active = jobs.filter(
+    job => job.status === "active"
+  ).length;
+
+  const completed = jobs.filter(
+    job => job.status === "completed"
+  ).length;
+
+  const failed = jobs.filter(
+    job => job.status === "failed"
+  ).length;
+
+  // 2. Jobs that have started processing
+  const startedJobs = jobs.filter(
+    job => job.waitingTime !== undefined
+  );
+
+  // 3. Jobs whose processing has finished
+  const finishedJobs = jobs.filter(
+    job => job.processingTime !== null
+  );
+
+  // 4. Calculate average waiting time
+  const totalWaitingTime = startedJobs.reduce(
+    (total, job) => total + job.waitingTime,
+    0
+  );
+
+  const averageWaitingTime = startedJobs.length
+    ? totalWaitingTime / startedJobs.length
+    : 0;
+
+  // 5. Calculate average processing time
+  const totalProcessingTime = finishedJobs.reduce(
+    (total, job) => total + job.processingTime,
+    0
+  );
+
+  const averageProcessingTime = finishedJobs.length
+    ? totalProcessingTime / finishedJobs.length
+    : 0;
+
   return {
     total: jobs.length,
-    waiting: jobs.filter(j => j.status === "waiting").length,
-    active: jobs.filter(j => j.status === "active").length,
-    completed: jobs.filter(j => j.status === "completed").length,
-    failed: jobs.filter(j => j.status === "failed").length
+    waiting,
+    active,
+    completed,
+    failed,
+
+    performance: {
+      averageWaitingTime: Math.round(averageWaitingTime),
+      averageProcessingTime: Math.round(averageProcessingTime)
+    }
   };
 }
+
