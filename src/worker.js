@@ -87,6 +87,7 @@ import {
 } from "./queue.js";
 
 import { generateReport } from "./jobs/report.job.js";
+import { queueEvents } from "./queue.js";
 
 // Maximum simultaneous jobs
 const CONCURRENCY = 3;
@@ -131,6 +132,8 @@ console.log(
     console.log(
       `[Worker] Active jobs now: ${activeJobs}`
     );
+    processQueue();
+
   }
 }
 
@@ -155,15 +158,35 @@ function processQueue() {
 // setInterval(processQueue, 500);
 let workerStarted = false;
 
+// export function startWorker() {
+//   if (workerStarted) return;
+
+//   workerStarted = true;
+
+//   setInterval(processQueue, 500);
+
+//   console.log(`Worker started | Concurrency: ${CONCURRENCY}`);
+// }
 export function startWorker() {
   if (workerStarted) return;
 
   workerStarted = true;
 
-  setInterval(processQueue, 500);
+  // Listen for new jobs
+ queueEvents.on("jobAdded", (job) => {
+  console.log(`[Worker] jobAdded received: ${job.data.reportName} | ${job.priority}`);
+  processQueue();
+});
 
-  console.log(`Worker started | Concurrency: ${CONCURRENCY}`);
+  console.log(
+    `Worker started | Concurrency: ${CONCURRENCY}`
+  );
+
+    // Check existing waiting jobs
+  processQueue();
+
 }
+
 
 console.log(
   `Worker started | Concurrency: ${CONCURRENCY}`

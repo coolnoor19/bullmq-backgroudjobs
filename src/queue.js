@@ -23,7 +23,8 @@
 //   return jobs;
 // }
 
-import { randomUUID  } from "node:crypto"
+import { randomUUID } from "node:crypto"
+import { EventEmitter } from "node:events"
 const jobs = [];
 
 const PRIORITY = {
@@ -62,6 +63,8 @@ const PRIORITY = {
 
 // adding priority to the job
 
+export const queueEvents = new EventEmitter();
+
 export function addJob(data) {
   const now = new Date();
 
@@ -97,6 +100,10 @@ export function addJob(data) {
   console.log(
     `[Queue] Job added: ${job.id} | Priority: ${job.priority}`
   );
+
+  // Notify the worker
+  queueEvents.emit("jobAdded", job);
+
 
   return job;
 }
@@ -212,10 +219,10 @@ export function getJobById(jobId) {
 }
 
 export function getAllJobs(status) {
-    if(!status)
-        return jobs;
+  if (!status)
+    return jobs;
 
-    return jobs.filter(job => job.status === status);
+  return jobs.filter(job => job.status === status);
 }
 
 // export function getJobStats() {
