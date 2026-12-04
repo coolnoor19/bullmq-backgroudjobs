@@ -147,6 +147,7 @@ export function getAllJobs(status) {
 
 
 export function getJobStats() {
+
   // 1. Count jobs by status
   const waiting = jobs.filter(
     job => job.status === "waiting"
@@ -164,15 +165,18 @@ export function getJobStats() {
     job => job.status === "failed"
   ).length;
 
+
   // 2. Jobs that have started processing
   const startedJobs = jobs.filter(
     job => job.waitingTime !== undefined
   );
 
+
   // 3. Jobs whose processing has finished
   const finishedJobs = jobs.filter(
     job => job.processingTime !== null
   );
+
 
   // 4. Calculate average waiting time
   const totalWaitingTime = startedJobs.reduce(
@@ -184,6 +188,7 @@ export function getJobStats() {
     ? totalWaitingTime / startedJobs.length
     : 0;
 
+
   // 5. Calculate average processing time
   const totalProcessingTime = finishedJobs.reduce(
     (total, job) => total + job.processingTime,
@@ -194,39 +199,80 @@ export function getJobStats() {
     ? totalProcessingTime / finishedJobs.length
     : 0;
 
-    // Calculate throughput over the last 60 seconds
-const now = Date.now();
 
-const windowMs = 60 * 1000;
+  // 6. Define a common 60-second time window
+  const now = Date.now();
 
-const completedLastMinute = jobs.filter(job => {
-  if (!job.completedAt) return false;
+  const windowMs = 60 * 1000;
 
-  return (
-    job.completedAt.getTime() >= now - windowMs
+  const windowStart = now - windowMs;
+
+
+  // 7. Calculate throughput
+  // Successfully completed jobs in the last 60 seconds
+  const completedLastMinute = jobs.filter(job => {
+    if (!job.completedAt) return false;
+
+    const completedTime = job.completedAt.getTime();
+
+    return (
+      completedTime >= windowStart &&
+      completedTime <= now
+    );
+  }).length;
+
+
+  const throughputPerSecond = Number(
+    (completedLastMinute / 60).toFixed(2)
   );
-}).length;
 
-const throughputPerMinute = completedLastMinute;
 
-const throughputPerSecond =
-  Number((completedLastMinute / 60).toFixed(2));
+  // 8. Calculate arrival rate
+  // Newly created jobs in the last 60 seconds
+  const incomingLastMinute = jobs.filter(job => {
+    const createdTime = job.createdAt.getTime();
 
+    return (
+      createdTime >= windowStart &&
+      createdTime <= now
+    );
+  }).length;
+
+
+  const arrivalPerSecond = Number(
+    (incomingLastMinute / 60).toFixed(2)
+  );
+
+
+  // 9. Return all statistics
   return {
     total: jobs.length,
+
     waiting,
     active,
     completed,
     failed,
 
     performance: {
-      averageWaitingTime: Math.round(averageWaitingTime),
-      averageProcessingTime: Math.round(averageProcessingTime),
+      averageWaitingTime: Math.round(
+        averageWaitingTime
+      ),
+
+      averageProcessingTime: Math.round(
+        averageProcessingTime
+      ),
+
       throughput: {
-          completedLastMinute,
-          jobsPerMinute: throughputPerMinute,
-          jobsPerSecond: throughputPerSecond
-}
+        completedLastMinute,
+        jobsPerMinute: completedLastMinute,
+        jobsPerSecond: throughputPerSecond
+      },
+
+      arrivalRate: {
+        incomingLastMinute,
+        jobsPerMinute: incomingLastMinute,
+        jobsPerSecond: arrivalPerSecond
+      }
     }
   };
 }
