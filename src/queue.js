@@ -26,32 +26,81 @@
 import { randomUUID  } from "node:crypto"
 const jobs = [];
 
+const PRIORITY = {
+  P1: 1,
+  P2: 2,
+  P3: 3
+};
+
+
+// export function addJob(data) {
+//     const now = new Date();
+//   const job = {
+//     id: randomUUID(),
+//     data,
+//     status: "waiting",
+//     attemptsMade: 0,
+
+//     result: null,
+//     error: null,
+//     createdAt: now,
+
+//     startedAt: null,
+//     completedAt: null,
+//     failedAt: null,
+
+//     updatedAt: now,
+//     processingTime: null
+//   };
+
+//   jobs.push(job);
+
+//   console.log("Job added:", job.id);
+
+//   return job;
+// }
+
+// adding priority to the job
+
 export function addJob(data) {
-    const now = new Date();
+  const now = new Date();
+
+  const priority = data.priority || "P3";
+
+  if (!Object.hasOwn(PRIORITY, priority)) {
+    throw new Error("Invalid job priority");
+  }
+
   const job = {
     id: randomUUID(),
     data,
+    priority,
+    priorityValue: PRIORITY[priority],
+
     status: "waiting",
     attemptsMade: 0,
 
     result: null,
     error: null,
-    createdAt: now,
 
+    createdAt: now,
     startedAt: null,
     completedAt: null,
     failedAt: null,
-
     updatedAt: now,
+
     processingTime: null
   };
 
   jobs.push(job);
 
-  console.log("Job added:", job.id);
+  console.log(
+    `[Queue] Job added: ${job.id} | Priority: ${job.priority}`
+  );
 
   return job;
 }
+
 
 // export function getNextJob() {
 //   const job = jobs.find(
@@ -68,10 +117,44 @@ export function addJob(data) {
 //   return job;
 // }
 
-export function getNextJob() {
-  const job = jobs.find(
-    job => job.status === "waiting"
-  );
+// export function getNextJob() {
+//   const job = jobs.find(
+//     job => job.status === "waiting"
+//   );
+
+//   if (!job) return null;
+
+//   const now = new Date();
+
+//   job.status = "active";
+//   job.startedAt = now;
+//   job.updatedAt = now;
+
+//   job.waitingTime =
+//     now.getTime() - job.createdAt.getTime();
+
+//   return job;
+// }
+
+
+// previously FIFO is been used, but now we are going to use priority based job processing. For that reason, we are going to use the below code snippet.
+export function getNextJob(allowedPriorities = ["P1", "P2", "P3"]) {
+  const eligibleJobs = jobs
+    .filter(job =>
+      job.status === "waiting" &&
+      allowedPriorities.includes(job.priority)
+    )
+    .sort((a, b) => {
+      // Higher priority first
+      if (a.priorityValue !== b.priorityValue) {
+        return a.priorityValue - b.priorityValue;
+      }
+
+      // FIFO when priorities are equal
+      return a.createdAt.getTime() - b.createdAt.getTime();
+    });
+
+  const job = eligibleJobs[0];
 
   if (!job) return null;
 
@@ -80,12 +163,12 @@ export function getNextJob() {
   job.status = "active";
   job.startedAt = now;
   job.updatedAt = now;
-
-  job.waitingTime =
-    now.getTime() - job.createdAt.getTime();
+  job.waitingTime = now.getTime() - job.createdAt.getTime();
 
   return job;
 }
+
+
 
 
 export function completeJob(jobId, result) {

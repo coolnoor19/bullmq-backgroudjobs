@@ -1,2 +1,2 @@
-import "./worker.js";
+// import "./worker.js";
 import "./server.js";

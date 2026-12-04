@@ -59,14 +59,32 @@ import {
   getJobById,
   getJobStats
 } from "./queue.js";
+import { startWorker } from "./worker.js";
 
 const app = express();
 
 app.use(express.json());
 
+app.post("/worker/start", (req, res) => {
+  startWorker();
+
+  res.json({
+    message: "Worker started"
+  });
+});
+
+
 app.post("/tasks", (req, res) => {
 //   const job = addJob(req.body);
-const { type, userId, reportName, simulateFailure } = req.body;
+// const { type, userId, reportName, simulateFailure } = req.body;
+const {
+  type,
+  userId,
+  reportName,
+  simulateFailure,
+  priority
+} = req.body;
+
 
   if (!type || !userId || !reportName) {
     return res.status(400).json({
@@ -78,7 +96,8 @@ const { type, userId, reportName, simulateFailure } = req.body;
     type,
     userId,
     reportName,
-    simulateFailure
+    simulateFailure,
+    priority
   });
 
     res.status(202).json({

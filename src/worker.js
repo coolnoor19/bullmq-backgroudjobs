@@ -96,9 +96,12 @@ let activeJobs = 0;
 
 // Process one particular job
 async function processJob(job) {
-  console.log(
-    `[Worker] Started: ${job.id} | Active: ${activeJobs}`
-  );
+  // console.log(
+  //   `[Worker] Started: ${job.id} | Active: ${activeJobs}`
+  // );
+console.log(
+  `[Worker] Started: ${job.data.reportName} | Priority: ${job.priority}`
+);
 
   console.log(
     `[Worker] Report: ${job.data.reportName}`
@@ -149,7 +152,18 @@ function processQueue() {
 }
 
 // Check the queue every 500ms
-setInterval(processQueue, 500);
+// setInterval(processQueue, 500);
+let workerStarted = false;
+
+export function startWorker() {
+  if (workerStarted) return;
+
+  workerStarted = true;
+
+  setInterval(processQueue, 500);
+
+  console.log(`Worker started | Concurrency: ${CONCURRENCY}`);
+}
 
 console.log(
   `Worker started | Concurrency: ${CONCURRENCY}`
